@@ -30,7 +30,8 @@ import {
   deleteGroup,
   type GroupWithMembers,
 } from '../lib/groupQueries';
-import type { AccountWithStats } from '../types';
+import { ipoQueries } from '../lib/ipoQueries';
+import type { AccountWithStats, Person } from '../types';
 
 type Tab = 'accounts' | 'groups';
 type TypeFilter = 'all' | 'own' | 'third';
@@ -43,12 +44,14 @@ function isOwnAccount(a: AccountWithStats) {
 
 function AccountDetailModal({
   account,
+  personalOptions,
   isEditor,
   profitsVisible,
   onClose,
   onUpdated,
 }: {
   account: AccountWithStats;
+  personalOptions: Person[];
   isEditor: boolean;
   profitsVisible: boolean;
   onClose: () => void;
@@ -57,6 +60,9 @@ function AccountDetailModal({
   const [name, setName] = useState(account.name);
   const [phone, setPhone] = useState(account.phone ?? '');
   const [brokerPin, setBrokerPin] = useState(account.broker_pin ?? '');
+  const [accountType, setAccountType] = useState<'personal' | 'thirdParty'>(
+    account.person_id !== null ? 'personal' : 'thirdParty',
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -104,14 +110,22 @@ function AccountDetailModal({
   }, [account.id]);
 
   const cleanName = name.trim().replace(/\s+/g, ' ');
+  const nextPersonId =
+    accountType === 'personal' ? (account.person_id ?? personalOptions[0]?.id ?? null) : null;
+  const personChanged = nextPersonId !== account.person_id;
   const hasChanges =
     cleanName !== account.name ||
     phone.trim() !== (account.phone ?? '') ||
-    brokerPin.trim() !== (account.broker_pin ?? '');
+    brokerPin.trim() !== (account.broker_pin ?? '') ||
+    personChanged;
 
   const handleSave = async () => {
     if (!cleanName) {
       setError('Account name cannot be empty');
+      return;
+    }
+    if (accountType === 'personal' && !nextPersonId) {
+      setError('No personal member found to link');
       return;
     }
     setError('');
@@ -131,6 +145,7 @@ function AccountDetailModal({
         name: cleanName,
         phone: phone.trim(),
         broker_pin: brokerPin.trim(),
+        ...(personChanged ? { person_id: nextPersonId } : {}),
       });
       if (res.status === 'exists') {
         setError(`An account named "${cleanName}" already exists.`);
@@ -180,6 +195,16 @@ function AccountDetailModal({
                 #{account.priority}
               </span>
               <h2 className="text-base font-semibold text-text truncate">{account.name}</h2>
+              <span
+                className={cn(
+                  'shrink-0 text-[10px] px-2 py-0.5 rounded-full font-semibold border',
+                  accountType === 'personal'
+                    ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400'
+                    : 'bg-surface-2 text-text-dim border-border',
+                )}
+              >
+                {accountType === 'personal' ? 'Personal' : '3rd Party'}
+              </span>
             </div>
             <div className="flex items-center gap-3 mt-1.5 text-xs text-text-dim font-mono">
               <span>Bids: <strong className="text-text">{account.total_bids}</strong></span>
@@ -226,6 +251,40 @@ function AccountDetailModal({
                 onChange={(e) => setName(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && isEditor && hasChanges) handleSave(); }}
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-text-dim mb-1">
+                Account Type
+              </label>
+              <div className="flex bg-surface-2 rounded-xl p-1 border border-border">
+                <button
+                  type="button"
+                  disabled={!isEditor || saving}
+                  onClick={() => setAccountType('personal')}
+                  className={cn(
+                    'flex-1 py-1.5 text-xs font-medium rounded-lg transition cursor-pointer disabled:opacity-60',
+                    accountType === 'personal'
+                      ? 'bg-surface text-text shadow-sm'
+                      : 'text-text-dim hover:text-text',
+                  )}
+                >
+                  Personal
+                </button>
+                <button
+                  type="button"
+                  disabled={!isEditor || saving}
+                  onClick={() => setAccountType('thirdParty')}
+                  className={cn(
+                    'flex-1 py-1.5 text-xs font-medium rounded-lg transition cursor-pointer disabled:opacity-60',
+                    accountType === 'thirdParty'
+                      ? 'bg-surface text-text shadow-sm'
+                      : 'text-text-dim hover:text-text',
+                  )}
+                >
+                  3rd Party
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -428,15 +487,18 @@ function AccountDetailModal({
 // ---------------- Add Account Modal ----------------
 
 function AddAccountModal({
+  personalOptions,
   onClose,
   onAdded,
 }: {
+  personalOptions: Person[];
   onClose: () => void;
   onAdded: () => void;
 }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [brokerPin, setBrokerPin] = useState('');
+  const [accountType, setAccountType] = useState<'personal' | 'thirdParty'>('thirdParty');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -461,9 +523,17 @@ function AddAccountModal({
       return;
     }
 
+    const personId =
+      accountType === 'personal' ? (personalOptions[0]?.id || null) : null;
+
+    if (accountType === 'personal' && !personId) {
+      setError('No personal member found to link');
+      return;
+    }
+
     setSaving(true);
     try {
-      const res = await addAccount(name, phone.trim(), brokerPin.trim());
+      const res = await addAccount(name, phone.trim(), brokerPin.trim(), personId);
       if (res.status === 'exists') {
         useAppStore.getState().addToast(`Account "${name.trim()}" already exists`, 'info');
       } else {
@@ -508,6 +578,38 @@ function AddAccountModal({
               onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); }}
               autoFocus
             />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-text-dim mb-1">
+              Account Type
+            </label>
+            <div className="flex bg-surface-2 rounded-xl p-1 border border-border">
+              <button
+                type="button"
+                onClick={() => setAccountType('personal')}
+                className={cn(
+                  'flex-1 py-1.5 text-xs font-medium rounded-lg transition cursor-pointer',
+                  accountType === 'personal'
+                    ? 'bg-surface text-text shadow-sm'
+                    : 'text-text-dim hover:text-text',
+                )}
+              >
+                Personal
+              </button>
+              <button
+                type="button"
+                onClick={() => setAccountType('thirdParty')}
+                className={cn(
+                  'flex-1 py-1.5 text-xs font-medium rounded-lg transition cursor-pointer',
+                  accountType === 'thirdParty'
+                    ? 'bg-surface text-text shadow-sm'
+                    : 'text-text-dim hover:text-text',
+                )}
+              >
+                3rd Party
+              </button>
+            </div>
           </div>
 
           <div>
@@ -958,10 +1060,12 @@ type SortOrder = 'asc' | 'desc';
 
 function AccountsTab({
   accounts,
+  personalOptions,
   isLoading,
   onRefresh,
 }: {
   accounts: AccountWithStats[];
+  personalOptions: Person[];
   isLoading: boolean;
   onRefresh: () => void;
 }) {
@@ -1433,6 +1537,16 @@ function AccountsTab({
                         >
                           {acc.name}
                         </button>
+                        <span
+                          className={cn(
+                            'shrink-0 text-[10px] px-1.5 py-0.5 rounded-full font-medium border',
+                            isOwnAccount(acc)
+                              ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400'
+                              : 'bg-surface-2 text-text-dim border-border',
+                          )}
+                        >
+                          {isOwnAccount(acc) ? 'Personal' : '3rd Party'}
+                        </span>
                         {canReorder && (
                           <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity gap-0.5 shrink-0">
                             <button
@@ -1493,10 +1607,17 @@ function AccountsTab({
         </div>
       </div>
 
-      {showAdd && <AddAccountModal onClose={() => setShowAdd(false)} onAdded={onRefresh} />}
+      {showAdd && (
+        <AddAccountModal
+          personalOptions={personalOptions}
+          onClose={() => setShowAdd(false)}
+          onAdded={onRefresh}
+        />
+      )}
       {detailAccount && (
         <AccountDetailModal
           account={detailAccount}
+          personalOptions={personalOptions}
           isEditor={isEditor}
           profitsVisible={profitsVisible}
           onClose={() => setDetailAccount(null)}
@@ -1675,17 +1796,20 @@ export function AccountsPage() {
   const [tab, setTab] = useState<Tab>('accounts');
   const [accounts, setAccounts] = useState<AccountWithStats[]>([]);
   const [groups, setGroups] = useState<GroupWithMembers[]>([]);
+  const [persons, setPersons] = useState<Person[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [accData, groupData] = await Promise.all([
+      const [accData, groupData, personData] = await Promise.all([
         fetchAccounts(),
         fetchGroups(),
+        ipoQueries.getPersons(),
       ]);
       setAccounts(accData);
       setGroups(groupData);
+      setPersons(personData);
     } catch (err: any) {
       console.error(err);
       useAppStore.getState().addToast(err.message || 'Failed to load accounts data', 'error');
@@ -1693,6 +1817,8 @@ export function AccountsPage() {
       setIsLoading(false);
     }
   }, []);
+
+  const personalOptions = useMemo(() => persons.filter((p) => !p.is_third_party), [persons]);
 
   useEffect(() => {
     loadData();
@@ -1732,6 +1858,7 @@ export function AccountsPage() {
       {tab === 'accounts' ? (
         <AccountsTab
           accounts={accounts}
+          personalOptions={personalOptions}
           isLoading={isLoading}
           onRefresh={loadData}
         />

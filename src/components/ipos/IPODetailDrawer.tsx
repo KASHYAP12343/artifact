@@ -6,6 +6,7 @@ import { Button } from '../ui/Button';
 import { useIPOs } from '../../hooks/useIPOs';
 import { useAppStore } from '../../store/useAppStore';
 import { ipoQueries } from '../../lib/ipoQueries';
+import { fetchBidsWithOwner, type BidWithOwner } from '../../lib/bidQueries';
 import type { IpoWithTotals, AllotmentWithPerson } from '../../types';
 
 interface IPODetailDrawerProps {
@@ -24,6 +25,7 @@ export function IPODetailDrawer({ ipo, isOpen, onClose, isEditor, onEdit }: IPOD
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [allotmentRows, setAllotmentRows] = useState<AllotmentWithPerson[]>([]);
+  const [bidRows, setBidRows] = useState<BidWithOwner[]>([]);
   const [isLoadingRows, setIsLoadingRows] = useState(false);
   const [accountFilter, setAccountFilter] = useState<'all' | 'first5' | 'thirdParty'>('all');
 
@@ -34,22 +36,41 @@ export function IPODetailDrawer({ ipo, isOpen, onClose, isEditor, onEdit }: IPOD
     }
   }, [isOpen, activeAccountFilter]);
 
-  // Load allotment rows when drawer opens
+  // Load allotment rows and bid-mode account rows when drawer opens
   useEffect(() => {
     if (isOpen && ipo) {
       setIsLoadingRows(true);
-      ipoQueries.getIpoAllotments(ipo.id)
-        .then(rows => setAllotmentRows(rows))
+      Promise.all([
+        ipoQueries.getIpoAllotments(ipo.id),
+        fetchBidsWithOwner(ipo.id).catch(() => [] as BidWithOwner[]),
+      ])
+        .then(([rows, bids]) => {
+          setAllotmentRows(rows);
+          setBidRows(bids);
+        })
         .catch(err => console.error('Failed to load allotments:', err))
         .finally(() => setIsLoadingRows(false));
     } else {
       setAllotmentRows([]);
+      setBidRows([]);
     }
   }, [isOpen, ipo]);
 
+  const isBidBased = bidRows.length > 0;
+  const activeBidRows = useMemo(
+    () => bidRows.filter((b) => b.allotted === true || b.profit !== 0),
+    [bidRows],
+  );
+
+  const displayedBids = useMemo(() => {
+    if (accountFilter === 'first5') return activeBidRows.filter((b) => b.is_personal);
+    if (accountFilter === 'thirdParty') return activeBidRows.filter((b) => !b.is_personal);
+    return activeBidRows;
+  }, [activeBidRows, accountFilter]);
+
   const isThirdParty = (person: string) => person.trim().toLowerCase() === '3rd party';
 
-  // Filter allotment rows based on active tab in drawer
+  // Filter allotment rows based on active tab in drawer (for legacy IPOs)
   const displayedRows = useMemo(() => {
     if (accountFilter === 'first5') {
       return allotmentRows.filter((r) => !isThirdParty(r.person));
@@ -60,9 +81,37 @@ export function IPODetailDrawer({ ipo, isOpen, onClose, isEditor, onEdit }: IPOD
     return allotmentRows;
   }, [allotmentRows, accountFilter]);
 
-  // Dynamically compute category summaries from displayedRows so Category Summary,
-  // Person Breakdown, and Grand Total are ALWAYS 100% mathematically consistent!
+  // Dynamically compute category summaries from displayedBids (if bid-mode) or displayedRows (legacy)
   const categorySummary = useMemo(() => {
+    if (isBidBased) {
+      let rAll = 0, rProf = 0, bAll = 0, bProf = 0, sAll = 0, sProf = 0;
+      displayedBids.forEach((b) => {
+        const cat = ipo?.ipo_type === 'SME' ? 'RETAIL' : b.category;
+        const allotted = b.allotted === true ? 1 : 0;
+        const profit = Number(b.profit) || 0;
+
+        if (cat === 'RETAIL') {
+          rAll += allotted;
+          rProf += profit;
+        } else if (cat === 'BHNI') {
+          bAll += allotted;
+          bProf += profit;
+        } else if (cat === 'SHNI') {
+          sAll += allotted;
+          sProf += profit;
+        }
+      });
+      return {
+        retailAlloted: rAll,
+        retailProfit: rProf,
+        bhniAlloted: bAll,
+        bhniProfit: bProf,
+        shniAlloted: sAll,
+        shniProfit: sProf,
+        totalProfit: rProf + bProf + sProf,
+      };
+    }
+
     if (allotmentRows.length > 0) {
       let rAll = 0, rProf = 0, bAll = 0, bProf = 0, sAll = 0, sProf = 0;
       displayedRows.forEach((r) => {
@@ -101,7 +150,7 @@ export function IPODetailDrawer({ ipo, isOpen, onClose, isEditor, onEdit }: IPOD
       shniProfit: ipo?.shni_profit || 0,
       totalProfit: ipo?.total_profit || 0,
     };
-  }, [allotmentRows, displayedRows, ipo]);
+  }, [isBidBased, displayedBids, allotmentRows, displayedRows, ipo]);
 
   if (!isOpen || !ipo) return null;
 
@@ -192,7 +241,7 @@ export function IPODetailDrawer({ ipo, isOpen, onClose, isEditor, onEdit }: IPOD
           {/* Account Group Filter Tabs */}
           <div className="flex items-center gap-1.5 p-1 bg-base rounded-xl border border-border text-xs">
             {(['all', 'first5', 'thirdParty'] as const).map((key) => {
-              const label = key === 'all' ? 'All Accounts' : key === 'first5' ? 'Personal 5' : '3rd Party';
+              const label = key === 'all' ? 'All Accounts' : key === 'first5' ? 'Personal' : '3rd Party';
               const isActive = accountFilter === key;
               return (
                 <button
@@ -263,11 +312,50 @@ export function IPODetailDrawer({ ipo, isOpen, onClose, isEditor, onEdit }: IPOD
             )}
           </div>
 
-          {/* Allotment Breakdown by Person */}
+          {/* Allotment Breakdown by Account (Bid-mode) or Person (Legacy) */}
           <div className="space-y-3">
-            <h3 className="text-xs font-bold text-text-dim uppercase tracking-wider">Person Breakdown</h3>
+            <h3 className="text-xs font-bold text-text-dim uppercase tracking-wider">
+              {isBidBased ? 'Account Breakdown' : 'Person Breakdown'}
+            </h3>
             {isLoadingRows ? (
               <div className="flex items-center justify-center py-6 text-text-dim text-xs">Loading allotments...</div>
+            ) : isBidBased ? (
+              displayedBids.length === 0 ? (
+                <div className="flex items-center justify-center py-6 text-text-dim text-xs">
+                  {activeBidRows.length === 0
+                    ? 'No allotments recorded'
+                    : `No allotments recorded for ${accountFilter === 'first5' ? 'Personal' : accountFilter === 'thirdParty' ? '3rd Party' : 'this filter'}`}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {displayedBids.map((bid) => (
+                    <div
+                      key={bid.id}
+                      className={cn('rounded-xl p-3 border flex items-center justify-between gap-2', getCategoryColor(bid.category))}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-xs font-semibold text-text truncate">
+                          {bid.account_name}
+                        </span>
+                        <span
+                          className={cn(
+                            'shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full',
+                            bid.is_personal ? getPersonColor(bid.person_name || '') : 'bg-chart-6/10 text-chart-6',
+                          )}
+                        >
+                          {bid.is_personal ? (bid.person_name || 'Personal') : '3rd Party'}
+                        </span>
+                        <span className="shrink-0 text-[11px] font-medium text-text-dim">
+                          {bid.category}
+                        </span>
+                      </div>
+                      <span className={cn('shrink-0 text-sm font-bold tabular-nums', bid.profit >= 0 ? 'text-profit' : 'text-loss')}>
+                        {profitsVisible ? (bid.profit < 0 ? `▼ ${formatINR(Math.abs(bid.profit))}` : `▲ ${formatINR(bid.profit)}`) : '₹******'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )
             ) : displayedRows.length === 0 ? (
               <div className="flex items-center justify-center py-6 text-text-dim text-xs">
                 {allotmentRows.length === 0

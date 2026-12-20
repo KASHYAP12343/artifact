@@ -1,5 +1,5 @@
 import { supabase, IS_DEMO_MODE } from './supabase';
-import { DEMO_ACCOUNTS, DEMO_BIDS, DEMO_IPOS, DEMO_UPI_PEOPLE } from './demoData';
+import { DEMO_ACCOUNTS, DEMO_BIDS, DEMO_IPOS, DEMO_PERSONS, DEMO_UPI_PEOPLE } from './demoData';
 import type { Bid, BidCategory, IpoWithTotals } from '../types';
 
 /**
@@ -415,6 +415,76 @@ export async function deleteBidIpo(ipoId: string): Promise<void> {
   if (error) throw error;
 }
 
+
+export interface BidWithOwner extends Bid {
+  is_personal: boolean;
+  person_name: string | null;
+}
+
+/**
+ * Fetch bids for an IPO along with whether each account is Personal or 3rd Party.
+ */
+export async function fetchBidsWithOwner(ipoId: string): Promise<BidWithOwner[]> {
+  if (IS_DEMO_MODE) {
+    return DEMO_BIDS.filter((b) => b.ipo_id === ipoId).map((b) => {
+      const acc = DEMO_ACCOUNTS.find((a) => a.id === b.account_id);
+      const person = acc?.person_id ? DEMO_PERSONS.find((p) => p.id === acc.person_id) : null;
+      const isPersonal = !!acc?.person_id && !(person?.is_third_party ?? false);
+      return {
+        ...b,
+        is_personal: isPersonal,
+        person_name: person?.name ?? (isPersonal ? null : '3rd Party'),
+      };
+    });
+  }
+
+  const [bidsRes, accRes, personsRes] = await Promise.all([
+    supabase.from('bids').select('*').eq('ipo_id', ipoId).order('account_name', { ascending: true }),
+    supabase.from('accounts').select('id, person_id, priority'),
+    supabase.from('persons').select('id, name, is_third_party'),
+  ]);
+
+  if (bidsRes.error) throw bidsRes.error;
+
+  const personMap = new Map<string, { name: string; is_third_party: boolean }>();
+  for (const p of personsRes.data || []) {
+    personMap.set(p.id, { name: p.name, is_third_party: !!p.is_third_party });
+  }
+
+  const accMap = new Map<string, { person_id: string | null; priority: number }>();
+  for (const a of accRes.data || []) {
+    accMap.set(a.id, {
+      person_id: a.person_id ?? null,
+      priority: typeof a.priority === 'number' ? a.priority : Infinity,
+    });
+  }
+
+  const sorted = [...(bidsRes.data || [])].sort((a: any, b: any) => {
+    const priA = accMap.get(a.account_id)?.priority ?? Infinity;
+    const priB = accMap.get(b.account_id)?.priority ?? Infinity;
+    if (priA !== priB) return priA - priB;
+    return (a.account_name || '').localeCompare(b.account_name || '');
+  });
+
+  return sorted.map((row: any) => {
+    const accInfo = accMap.get(row.account_id);
+    const personInfo = accInfo?.person_id ? personMap.get(accInfo.person_id) : null;
+    const isPersonal = !!accInfo?.person_id && !(personInfo?.is_third_party ?? false);
+    return {
+      id: row.id,
+      ipo_id: row.ipo_id,
+      account_id: row.account_id,
+      account_name: row.account_name,
+      category: row.category as BidCategory,
+      applied_from_bank_id: row.applied_from_bank_id,
+      applied_from_snapshot: row.applied_from_snapshot,
+      allotted: row.allotted,
+      profit: Number(row.profit) || 0,
+      is_personal: isPersonal,
+      person_name: personInfo?.name ?? (isPersonal ? null : '3rd Party'),
+    };
+  });
+}
 
 export interface AppliedFromOption {
   bankId: string;

@@ -68,7 +68,7 @@ export function FilterBar({ filters, onFilterChange, fyOptions }: FilterBarProps
 
   const accountSelectOptions = useMemo(() => [
     { value: 'all', label: 'All Accounts', buttonLabel: 'Account', color: 'bg-chart-6' },
-    { value: 'first5', label: 'Personal 5', color: 'bg-chart-4' },
+    { value: 'first5', label: 'Personal', color: 'bg-chart-4' },
     { value: 'thirdParty', label: '3rd Party', color: 'bg-chart-5' },
   ], []);
 

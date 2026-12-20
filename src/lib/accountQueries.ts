@@ -69,6 +69,7 @@ export async function addAccount(
   name: string,
   phone?: string,
   broker_pin?: string,
+  person_id?: string | null,
 ): Promise<{ success: boolean; account?: Account; status?: 'exists' }> {
   const cleanName = name.trim().replace(/\s+/g, ' ');
   if (!cleanName) return { success: false };
@@ -81,7 +82,7 @@ export async function addAccount(
       id: `acc-${Date.now()}`,
       name: cleanName,
       name_key: cleanName.toUpperCase(),
-      person_id: null,
+      person_id: person_id ?? null,
       priority: DEMO_ACCOUNTS.length + 1,
       phone: phone?.trim() || null,
       broker_pin: broker_pin?.trim() || null,
@@ -116,6 +117,7 @@ export async function addAccount(
   const insertPayload: any = {
     name: cleanName,
     priority: nextPriority,
+    person_id: person_id ?? null,
   };
   if (phone?.trim()) insertPayload.phone = phone.trim();
   if (broker_pin?.trim()) insertPayload.broker_pin = broker_pin.trim();
@@ -306,7 +308,7 @@ export async function deleteAccounts(accountIds: string[]): Promise<void> {
  */
 export async function updateAccountDetails(
   accountId: string,
-  updates: { name: string; phone?: string; broker_pin?: string },
+  updates: { name: string; phone?: string; broker_pin?: string; person_id?: string | null },
 ): Promise<{ success: boolean; status?: 'exists' }> {
   const cleanName = updates.name.trim().replace(/\s+/g, ' ');
   if (!cleanName) return { success: false };
@@ -322,6 +324,9 @@ export async function updateAccountDetails(
       acc.name_key = cleanName.toUpperCase();
       acc.phone = updates.phone?.trim() || null;
       acc.broker_pin = updates.broker_pin?.trim() || null;
+      if (updates.person_id !== undefined) {
+        acc.person_id = updates.person_id;
+      }
     }
     for (const b of DEMO_BIDS) {
       if (b.account_id === accountId) b.account_name = cleanName;
@@ -329,11 +334,19 @@ export async function updateAccountDetails(
     return { success: true };
   }
 
-  const payload: { name: string; phone?: string | null; broker_pin?: string | null } = {
+  const payload: {
+    name: string;
+    phone?: string | null;
+    broker_pin?: string | null;
+    person_id?: string | null;
+  } = {
     name: cleanName,
     phone: updates.phone?.trim() || null,
     broker_pin: updates.broker_pin?.trim() || null,
   };
+  if (updates.person_id !== undefined) {
+    payload.person_id = updates.person_id;
+  }
 
   let { error } = await supabase
     .from('accounts')
@@ -341,9 +354,11 @@ export async function updateAccountDetails(
     .eq('id', accountId);
 
   if (error && (error.message?.includes('phone') || error.message?.includes('broker_pin'))) {
+    const fallbackPayload: { name: string; person_id?: string | null } = { name: cleanName };
+    if (updates.person_id !== undefined) fallbackPayload.person_id = updates.person_id;
     const retry = await supabase
       .from('accounts')
-      .update({ name: cleanName })
+      .update(fallbackPayload)
       .eq('id', accountId);
     error = retry.error;
   }
@@ -351,6 +366,9 @@ export async function updateAccountDetails(
   if (error) {
     if (error.code === '23505') {
       return { success: false, status: 'exists' };
+    }
+    if (error.message?.includes('Cannot change person link')) {
+      throw new Error('Cannot switch Personal / 3rd Party because this account already has bids.');
     }
     throw error;
   }
