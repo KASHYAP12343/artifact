@@ -63,6 +63,7 @@ function AccountDetailModal({
   const [history, setHistory] = useState<AccountIpoHistoryItem[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [historyError, setHistoryError] = useState('');
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'allotted'>('all');
 
   useEffect(() => {
     const orig = document.body.style.overflow;
@@ -135,6 +136,10 @@ function AccountDetailModal({
   };
 
   const pnlClass = account.total_profit >= 0 ? 'text-profit' : 'text-loss';
+  const filteredHistory = useMemo(
+    () => (historyFilter === 'allotted' ? history.filter((item) => item.allotted === true) : history),
+    [history, historyFilter],
+  );
 
   return (
     <div
@@ -249,10 +254,32 @@ function AccountDetailModal({
 
           {/* IPO History List */}
           <div className="border-t border-border pt-4 flex flex-col gap-2.5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-text-dim">
-                IPO History ({history.length})
+                IPO History ({filteredHistory.length})
               </h3>
+              <div className="flex bg-surface-2 rounded-lg p-0.5 border border-border shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setHistoryFilter('all')}
+                  className={cn(
+                    'px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer',
+                    historyFilter === 'all' ? 'bg-surface text-text shadow-sm' : 'text-text-dim hover:text-text',
+                  )}
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHistoryFilter('allotted')}
+                  className={cn(
+                    'px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer',
+                    historyFilter === 'allotted' ? 'bg-surface text-text shadow-sm' : 'text-text-dim hover:text-text',
+                  )}
+                >
+                  Allotted
+                </button>
+              </div>
             </div>
 
             {loadingHistory ? (
@@ -264,13 +291,15 @@ function AccountDetailModal({
               <div className="p-3 rounded-xl bg-loss-bg border border-loss/30 text-xs text-loss">
                 {historyError}
               </div>
-            ) : history.length === 0 ? (
+            ) : filteredHistory.length === 0 ? (
               <div className="py-8 text-center text-xs text-text-dim border border-dashed border-border rounded-xl">
-                No bid-mode IPO records found for this account.
+                {history.length === 0
+                  ? 'No bid-mode IPO records found for this account.'
+                  : 'No allotted IPOs found for this account.'}
               </div>
             ) : (
               <div className="border border-border rounded-xl divide-y divide-border overflow-hidden bg-base/40">
-                {history.map((item) => {
+                {filteredHistory.map((item) => {
                   const itemPnlClass =
                     item.profit > 0 ? 'text-profit' : item.profit < 0 ? 'text-loss' : 'text-text-dim';
                   const listingLabel = item.listing_date
