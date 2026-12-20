@@ -64,6 +64,17 @@ function AccountDetailModal({
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [historyError, setHistoryError] = useState('');
   const [historyFilter, setHistoryFilter] = useState<'all' | 'allotted'>('all');
+  const [historySortBy, setHistorySortBy] = useState<'date' | 'profit'>('date');
+  const [historySortOrder, setHistorySortOrder] = useState<'asc' | 'desc'>('desc');
+
+  const handleHistorySort = (field: 'date' | 'profit') => {
+    if (historySortBy === field) {
+      setHistorySortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'));
+    } else {
+      setHistorySortBy(field);
+      setHistorySortOrder('desc');
+    }
+  };
 
   useEffect(() => {
     const orig = document.body.style.overflow;
@@ -136,10 +147,21 @@ function AccountDetailModal({
   };
 
   const pnlClass = account.total_profit >= 0 ? 'text-profit' : 'text-loss';
-  const filteredHistory = useMemo(
-    () => (historyFilter === 'allotted' ? history.filter((item) => item.allotted === true) : history),
-    [history, historyFilter],
-  );
+  const filteredHistory = useMemo(() => {
+    const base =
+      historyFilter === 'allotted' ? history.filter((item) => item.allotted === true) : history;
+    return [...base].sort((a, b) => {
+      let cmp = 0;
+      if (historySortBy === 'profit') {
+        cmp = a.profit - b.profit;
+      } else {
+        const timeA = new Date(a.listing_date || a.ipo_date || 0).getTime();
+        const timeB = new Date(b.listing_date || b.ipo_date || 0).getTime();
+        cmp = timeA - timeB;
+      }
+      return historySortOrder === 'desc' ? -cmp : cmp;
+    });
+  }, [history, historyFilter, historySortBy, historySortOrder]);
 
   return (
     <div
@@ -254,31 +276,64 @@ function AccountDetailModal({
 
           {/* IPO History List */}
           <div className="border-t border-border pt-4 flex flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-text-dim">
                 IPO History ({filteredHistory.length})
               </h3>
-              <div className="flex bg-surface-2 rounded-lg p-0.5 border border-border shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setHistoryFilter('all')}
-                  className={cn(
-                    'px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer',
-                    historyFilter === 'all' ? 'bg-surface text-text shadow-sm' : 'text-text-dim hover:text-text',
-                  )}
-                >
-                  All
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHistoryFilter('allotted')}
-                  className={cn(
-                    'px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer',
-                    historyFilter === 'allotted' ? 'bg-surface text-text shadow-sm' : 'text-text-dim hover:text-text',
-                  )}
-                >
-                  Allotted
-                </button>
+              <div className="flex items-center gap-2">
+                <div className="flex bg-surface-2 rounded-lg p-0.5 border border-border shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleHistorySort('date')}
+                    className={cn(
+                      'px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer flex items-center gap-1',
+                      historySortBy === 'date' ? 'bg-surface text-text shadow-sm' : 'text-text-dim hover:text-text',
+                    )}
+                    title="Sort by Date"
+                  >
+                    Date
+                    {historySortBy === 'date' && (
+                      <span>{historySortOrder === 'desc' ? '↓' : '↑'}</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleHistorySort('profit')}
+                    className={cn(
+                      'px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer flex items-center gap-1',
+                      historySortBy === 'profit' ? 'bg-surface text-text shadow-sm' : 'text-text-dim hover:text-text',
+                    )}
+                    title="Sort by Profit"
+                  >
+                    Profit
+                    {historySortBy === 'profit' && (
+                      <span>{historySortOrder === 'desc' ? '↓' : '↑'}</span>
+                    )}
+                  </button>
+                </div>
+
+                <div className="flex bg-surface-2 rounded-lg p-0.5 border border-border shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setHistoryFilter('all')}
+                    className={cn(
+                      'px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer',
+                      historyFilter === 'all' ? 'bg-surface text-text shadow-sm' : 'text-text-dim hover:text-text',
+                    )}
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHistoryFilter('allotted')}
+                    className={cn(
+                      'px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer',
+                      historyFilter === 'allotted' ? 'bg-surface text-text shadow-sm' : 'text-text-dim hover:text-text',
+                    )}
+                  >
+                    Allotted
+                  </button>
+                </div>
               </div>
             </div>
 
