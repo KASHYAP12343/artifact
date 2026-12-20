@@ -1,0 +1,359 @@
+/* ---------- theme tokens ---------- */
+/* LIGHT THEME (Default) */
+.login-stage-container {
+  --deep: #F3F7F5;
+  --glow: #FFFFFF;
+  --edge: #E8F1EC;
+  --gold-light: #059669;
+  --gold: #10B981;
+  --gold-dark: #065F46;
+  --parchment: #1B2320;
+  --parchment-dim: #5C6B64;
+  --line: rgba(27, 35, 32, 0.10);
+  --card-bg-1: #FFFFFF;
+  --card-bg-2: #F2F8F5;
+  --card-shadow-ambient: rgba(6, 95, 70, 0.14);
+  --card-border-outer: var(--gold-dark);
+  --btn-border: rgba(16, 185, 129, 0.16);
+  --btn-shadow: rgba(6, 95, 70, 0.12), 0 8px 20px rgba(6, 95, 70, 0.14);
+  --btn-shadow-hover: rgba(6, 95, 70, 0.16), 0 12px 26px rgba(16, 185, 129, 0.2);
+  --btn-shadow-active: rgba(0, 0, 0, 0.18);
+  --toggle-bg: rgba(27, 35, 32, 0.05);
+  --toggle-border: rgba(27, 35, 32, 0.14);
+
+  margin: 0;
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: 'JetBrains Mono', monospace;
+  background: radial-gradient(120% 90% at 30% 15%, var(--glow) 0%, var(--deep) 62%, var(--edge) 100%);
+  transition: background 0.25s ease;
+}
+
+/* DARK THEME */
+html.dark .login-stage-container {
+  --deep: #14181A;
+  --glow: #1D2422;
+  --edge: #0C0F0E;
+  --gold-light: #34D399;
+  --gold: #10B981;
+  --gold-dark: #065F46;
+  --parchment: #EAEDE9;
+  --parchment-dim: #8FA097;
+  --line: rgba(234, 237, 233, 0.10);
+  --card-bg-1: #1E2624;
+  --card-bg-2: #171C1A;
+  --card-shadow-ambient: rgba(0, 0, 0, 0.45);
+  --card-border-outer: var(--gold-dark);
+  --btn-border: rgba(16, 185, 129, 0.18);
+  --btn-shadow: rgba(0, 0, 0, 0.3), 0 8px 20px rgba(0, 0, 0, 0.35);
+  --btn-shadow-hover: rgba(0, 0, 0, 0.35), 0 12px 26px rgba(16, 185, 129, 0.22);
+  --btn-shadow-active: rgba(0, 0, 0, 0.4);
+  --toggle-bg: rgba(234, 237, 233, 0.08);
+  --toggle-border: rgba(234, 237, 233, 0.18);
+}
+
+.login-stage-container * { box-sizing: border-box; }
+
+.login-stage-container .split {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  flex: 1; /* Take up all available height */
+}
+
+/* ---------- top nav (header) ---------- */
+.login-stage-container .top-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 32px 56px 20px;
+  position: relative;
+  z-index: 10;
+}
+
+/* ---------- theme toggle ---------- */
+.login-stage-container .theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--toggle-bg);
+  border: 1px solid var(--toggle-border);
+  color: var(--parchment-dim);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.login-stage-container .theme-toggle:hover { color: var(--gold-light); border-color: var(--gold); }
+.login-stage-container .theme-toggle:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; }
+.login-stage-container .theme-toggle .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex: none;
+}
+
+/* ---------- LEFT: editorial hero ---------- */
+.login-stage-container .hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* Center the contents vertically */
+  padding: 44px 56px;
+}
+
+.login-stage-container .ledger-sheet {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 47px, var(--line) 47px, var(--line) 48px);
+  -webkit-mask-image: radial-gradient(70% 65% at 35% 40%, rgba(0,0,0,0.85) 0%, transparent 78%);
+          mask-image: radial-gradient(70% 65% at 35% 40%, rgba(0,0,0,0.85) 0%, transparent 78%);
+  pointer-events: none;
+}
+
+.login-stage-container .hero-copy {
+  position: relative;
+  z-index: 2;
+  margin: 0; /* Centered by flex container now */
+  max-width: 520px;
+}
+
+.login-stage-container .headline {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  font-size: clamp(34px, 4.6vw, 58px);
+  line-height: 1.08;
+  color: var(--parchment);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+/* The strike animation can be safely removed since we are now using stamp everywhere, but we can leave the CSS class here just in case */
+
+.login-stage-container .stamp-word {
+  position: relative;
+  display: inline-block;
+  color: var(--gold-light);
+  font-style: normal;
+}
+.login-stage-container .stamp-word::before {
+  content: '';
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  top: -6%;
+  bottom: -2%;
+  border: 1.5px solid #F59E0B; /* Literal gold color */
+  border-radius: 50% / 55%;
+  transform: rotate(-3deg) scale(0.85);
+  opacity: 0;
+  animation: stamp-in 0.35s 1.15s cubic-bezier(.34,1.56,.64,1) forwards;
+  pointer-events: none;
+}
+@keyframes stamp-in { to { opacity: 0.9; transform: rotate(-3deg) scale(1); } }
+
+.login-stage-container .subhead {
+  margin-top: 22px;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--parchment-dim);
+  max-width: 380px;
+}
+
+/* ---------- ticker tape ---------- */
+.login-stage-container .ticker-wrap {
+  position: relative;
+  z-index: 2;
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+  padding: 14px 0;
+  width: 100%;
+  background: var(--toggle-bg);
+  margin-top: 30px; /* Moved down on laptop */
+}
+.login-stage-container .ticker-track {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  white-space: nowrap;
+  width: max-content;
+  animation: scroll-left 105s linear infinite;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--parchment-dim);
+  opacity: 0.8;
+  text-transform: uppercase;
+}
+.login-stage-container .ticker-track span b { color: var(--gold-light); font-weight: 600; opacity: 1; }
+.login-stage-container .ticker-track .ticker-sep { color: var(--gold); opacity: 0.7; }
+@keyframes scroll-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* ---------- RIGHT: certificate auth panel ---------- */
+.login-stage-container .auth-panel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 32px;
+  /* Removed the background gradient to unify with the left side */
+}
+
+.login-stage-container .cert-card {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  padding: 50px 40px 36px;
+  text-align: center;
+  border-radius: 22px;
+  background: linear-gradient(180deg, var(--card-bg-1), var(--card-bg-2));
+  box-shadow:
+    0 0 0 1px rgba(16, 185, 129, 0.14),
+    0 20px 45px var(--card-shadow-ambient),
+    0 0 60px rgba(16, 185, 129, 0.09);
+  animation: rise 0.7s cubic-bezier(.2,.7,.2,1) both;
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (min-width: 881px) {
+  .login-stage-container .cert-card {
+    animation: rise-large 0.7s cubic-bezier(.2,.7,.2,1) both;
+  }
+}
+@keyframes rise-large { 
+  from { opacity: 0; transform: translateY(14px) scale(1.2); } 
+  to { opacity: 1; transform: translateY(0) scale(1.2); } 
+}
+
+.login-stage-container .cert-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--card-border-outer);
+  border-radius: 22px;
+  pointer-events: none;
+}
+.login-stage-container .cert-card::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 15px;
+  pointer-events: none;
+}
+
+.login-stage-container .corner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--gold);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.login-stage-container .corner-tl { top: 6px; left: 6px; border-right: none; border-bottom: none; border-top-left-radius: 12px; }
+.login-stage-container .corner-tr { top: 6px; right: 6px; border-left: none; border-bottom: none; border-top-right-radius: 12px; }
+.login-stage-container .corner-bl { bottom: 6px; left: 6px; border-right: none; border-top: none; border-bottom-left-radius: 12px; }
+.login-stage-container .corner-br { bottom: 6px; right: 6px; border-left: none; border-top: none; border-bottom-right-radius: 12px; }
+
+.login-stage-container .cert-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: var(--gold);
+  opacity: 0.85;
+  margin: 0 0 22px;
+}
+
+.login-stage-container .wordmark {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  font-size: 26px;
+  color: var(--parchment);
+  margin: 0;
+}
+.login-stage-container .wordmark em { font-style: normal; color: var(--gold-light); }
+
+.login-stage-container .google-btn {
+  margin-top: 34px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 13px 20px;
+  background: #FFFFFF;
+  border: 1px solid var(--btn-border);
+  border-radius: 12px;
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #1A1F1D;
+  cursor: pointer;
+  box-shadow: 0 1px 2px var(--btn-shadow);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.25s ease;
+}
+.login-stage-container .google-btn:hover { background: #FBFEFC; transform: translateY(-1px); box-shadow: 0 2px 4px var(--btn-shadow-hover); }
+.login-stage-container .google-btn:active { transform: translateY(0); box-shadow: 0 1px 2px var(--btn-shadow-active); }
+.login-stage-container .google-btn:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; }
+
+.login-stage-container .google-icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: #F8F9FA;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px; /* rounded curve square */
+  flex: none;
+}
+.login-stage-container .google-icon-wrapper svg { width: 16px; height: 16px; flex: none; }
+
+.login-stage-container .google-btn:disabled { opacity: 0.7; pointer-events: none; }
+
+.login-stage-container .fineprint {
+  margin-top: 20px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--parchment-dim);
+  opacity: 0.75;
+}
+
+.login-stage-container .footer-note {
+  margin-top: 24px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--parchment-dim);
+  opacity: 0.45;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 880px) {
+  /* Flatten the split container so we can reorder the items directly under the main flex column */
+  .login-stage-container .split { display: contents; }
+  
+  /* Order: Top Nav -> Hero text -> Ticker -> Sign-in Card */
+  .login-stage-container .top-nav { order: 1; padding: 24px 24px 16px; }
+  .login-stage-container .hero { order: 2; padding: 16px 24px 32px; }
+  .login-stage-container .desktop-ticker { order: 3; border-top: 1px solid var(--line); border-bottom: none; margin-top: 0; }
+  .login-stage-container .auth-panel { order: 4; padding: 32px 20px 48px; }
+  
+  .login-stage-container .headline { font-size: clamp(28px, 8vw, 40px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-stage-container .cert-card { animation: none; }
+  .login-stage-container .strike-word::after { animation: none; width: 104%; }
+  .login-stage-container .stamp-word::before { animation: none; opacity: 0.9; transform: rotate(-3deg) scale(1); }
+  .login-stage-container .ticker-track { animation: none; }
+}

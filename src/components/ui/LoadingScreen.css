@@ -1,0 +1,411 @@
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  .loading-screen-container {
+    --bg-deep: #050B08;
+    --bg-glow: #0F2A1F;
+    --gold-light: #F5D68F;
+    --gold: #E8C56B;
+    --gold-dark: #96721F;
+    --parchment: #F3ECD9;
+    --parchment-dim: #B9C9BE;
+
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 90% at 50% 20%, var(--bg-glow) 0%, var(--bg-deep) 60%, #020403 100%);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .loading-screen-container .stage {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    perspective: 1400px;
+  }
+
+  .loading-screen-container .money-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* ================= COINS ================= */
+  .loading-screen-container .coin {
+    position: absolute;
+    top: -80px;
+    border-radius: 50%;
+    transform-style: preserve-3d;
+    animation-timing-function: cubic-bezier(.4, .05, .6, .3);
+    animation-iteration-count: infinite;
+  }
+
+  .loading-screen-container .coin-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 30% 26%, var(--face-light) 0%, var(--face-mid) 42%, var(--face-dark) 100%);
+    box-shadow:
+      inset 0 0 0 2px rgba(255, 255, 255, 0.3),
+      inset 0 -5px 9px rgba(0, 0, 0, 0.4),
+      0 6px 14px rgba(0, 0, 0, 0.5);
+  }
+
+  .loading-screen-container .coin-face::before {
+    content: '';
+    position: absolute;
+    inset: 8%;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), inset 0 1px 2px rgba(255, 255, 255, 0.4);
+  }
+
+  .loading-screen-container .coin-face.bimetal::before {
+    inset: 22%;
+    box-shadow: inset 0 0 0 6px var(--ring-color), inset 0 1px 2px rgba(255, 255, 255, 0.35);
+  }
+
+  .loading-screen-container .coin-num {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--symbol-color);
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 42%;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+
+  /* ================= BANKNOTES ================= */
+  .loading-screen-container .note {
+    position: absolute;
+    top: -100px;
+    transform-style: preserve-3d;
+    animation-timing-function: cubic-bezier(.4, .05, .6, .3);
+    animation-iteration-count: infinite;
+  }
+
+  .loading-screen-container .note-body {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+      0 10px 24px rgba(0, 0, 0, 0.5);
+  }
+
+  .loading-screen-container .note-body::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(115deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 32%),
+      var(--note-bg);
+  }
+
+  .loading-screen-container .note-body::after {
+    content: '';
+    position: absolute;
+    inset: 6%;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.14);
+    border-radius: 2px;
+  }
+
+  .loading-screen-container .note-chakra {
+    position: absolute;
+    left: 9%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34%;
+    aspect-ratio: 1/1;
+    border-radius: 50%;
+    background:
+      repeating-conic-gradient(rgba(255, 255, 255, 0.22) 0deg 7.5deg, transparent 7.5deg 15deg);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+    opacity: 0.8;
+  }
+
+  .loading-screen-container .note-chakra::after {
+    content: '';
+    position: absolute;
+    inset: 38%;
+    border-radius: 50%;
+    background: rgba(5, 11, 8, 0.35);
+  }
+
+  .loading-screen-container .note-num {
+    position: absolute;
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .loading-screen-container .note-num.tl {
+    top: 9%;
+    left: 9%;
+    font-size: 22%;
+  }
+
+  .loading-screen-container .note-num.br {
+    bottom: 9%;
+    right: 9%;
+    font-size: 22%;
+  }
+
+  .loading-screen-container .note-num.center {
+    right: 7%;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 48%;
+    color: rgba(255, 255, 255, 0.18);
+  }
+
+  .loading-screen-container .note-rbi {
+    position: absolute;
+    left: 9%;
+    bottom: 8%;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12%;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  .loading-screen-container .note-thread {
+    position: absolute;
+    left: 50%;
+    top: 4%;
+    bottom: 4%;
+    width: 1px;
+    background: repeating-linear-gradient(rgba(255, 255, 255, 0.5) 0 3px, transparent 3px 6px);
+  }
+
+  /* ---------- Vignette ---------- */
+  .loading-screen-container .vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(60% 55% at 50% 48%, rgba(5, 11, 8, 0) 0%, rgba(5, 11, 8, 0.55) 70%, rgba(5, 11, 8, 0.85) 100%);
+    pointer-events: none;
+  }
+
+  /* ---------- Center content ---------- */
+  .loading-screen-container .center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    z-index: 5;
+    padding: 0 24px;
+  }
+
+  @keyframes fadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .loading-screen-container .mark {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.7s ease both;
+  }
+
+  .loading-screen-container .mark-line {
+    width: 34px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+
+  .loading-screen-container .mark-text {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    letter-spacing: 0.32em;
+    font-size: 12px;
+    color: var(--gold-light);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .loading-screen-container .wordmark {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: clamp(36px, 6.4vw, 62px);
+    color: var(--parchment);
+    letter-spacing: 0.01em;
+    margin: 0;
+    animation: fadeUp 0.8s ease 0.08s both;
+  }
+
+  .loading-screen-container .wordmark em {
+    font-style: normal;
+    color: var(--gold);
+  }
+
+  /* ---------- New: tagline / manifesto line ---------- */
+  .loading-screen-container .tagline {
+    margin: 18px 0 0;
+    max-width: 560px;
+    font-family: 'Fraunces', serif;
+    font-size: clamp(15px, 2.6vw, 20px);
+    line-height: 1.55;
+    font-weight: 500;
+    animation: fadeUp 0.8s ease 0.18s both;
+  }
+
+  .loading-screen-container .tagline .soft {
+    color: var(--parchment-dim);
+    font-style: italic;
+  }
+
+  .loading-screen-container .tagline .strong {
+    color: var(--gold-light);
+    font-weight: 600;
+    font-style: normal;
+    text-shadow: 0 0 18px rgba(232, 197, 107, 0.25);
+  }
+
+  .loading-screen-container .subline {
+    margin-top: 14px;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    color: var(--parchment-dim);
+    text-transform: uppercase;
+    animation: fadeUp 0.8s ease 0.28s both;
+  }
+
+  .loading-screen-container .ledger {
+    margin-top: 34px;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    animation: fadeUp 0.8s ease 0.36s both;
+  }
+
+  .loading-screen-container .ledger-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--parchment-dim);
+    text-transform: uppercase;
+    align-self: center;
+  }
+
+  .loading-screen-container .ledger-value {
+    font-size: clamp(28px, 4vw, 40px);
+    color: var(--gold-light);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .loading-screen-container .ledger-value::after {
+    content: '%';
+    font-size: 0.55em;
+    margin-left: 2px;
+    color: var(--parchment-dim);
+  }
+
+  .loading-screen-container .track {
+    margin-top: 16px;
+    width: 240px;
+    height: 2px;
+    background: rgba(243, 236, 217, 0.12);
+    border-radius: 2px;
+    overflow: hidden;
+    animation: fadeUp 0.8s ease 0.42s both;
+  }
+
+  .loading-screen-container .track-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--gold-dark), var(--gold-light));
+    animation: fillbar 4s cubic-bezier(.65, 0, .35, 1) forwards;
+  }
+
+  @keyframes fillbar {
+    0% {
+      width: 0%;
+    }
+
+    100% {
+      width: 100%;
+    }
+  }
+
+  /* ---------- Landing pile (settled money along the bottom edge) ---------- */
+  .loading-screen-container .pile-glow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 16vh;
+    background: radial-gradient(65% 100% at 50% 100%, rgba(232, 197, 107, 0.12), transparent 72%);
+    pointer-events: none;
+  }
+
+  .loading-screen-container .pile-item {
+    position: absolute;
+    transform-origin: center bottom;
+    animation-name: pile-sway;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+
+  @keyframes pile-sway {
+
+    0%,
+    100% {
+      transform: rotate(var(--rot, 0deg));
+    }
+
+    50% {
+      transform: rotate(calc(var(--rot, 0deg) + 1.4deg)) translateY(-1px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+
+    .loading-screen-container .coin,
+    .loading-screen-container .note {
+      animation: none !important;
+    }
+
+    .loading-screen-container .coin,
+    .loading-screen-container .note {
+      opacity: 0.12;
+    }
+
+    .loading-screen-container .pile-item {
+      animation: none;
+    }
+
+    .loading-screen-container .track-fill {
+      animation: none;
+      width: 60%;
+    }
+
+    .loading-screen-container .mark,
+    .loading-screen-container .wordmark,
+    .loading-screen-container .tagline,
+    .loading-screen-container .subline,
+    .loading-screen-container .ledger,
+    .loading-screen-container .track {
+      animation: none;
+    }
+  }
