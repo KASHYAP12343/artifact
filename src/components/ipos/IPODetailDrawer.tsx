@@ -63,22 +63,28 @@ export function IPODetailDrawer({ ipo, isOpen, onClose, isEditor, onEdit }: IPOD
   );
 
   const displayedBids = useMemo(() => {
-    if (accountFilter === 'first5') return activeBidRows.filter((b) => b.is_personal);
-    if (accountFilter === 'thirdParty') return activeBidRows.filter((b) => !b.is_personal);
-    return activeBidRows;
+    const filtered =
+      accountFilter === 'first5'
+        ? activeBidRows.filter((b) => b.is_personal)
+        : accountFilter === 'thirdParty'
+          ? activeBidRows.filter((b) => !b.is_personal)
+          : activeBidRows;
+    return [...filtered].sort(
+      (a, b) => b.profit - a.profit || a.account_name.localeCompare(b.account_name),
+    );
   }, [activeBidRows, accountFilter]);
 
   const isThirdParty = (person: string) => person.trim().toLowerCase() === '3rd party';
 
   // Filter allotment rows based on active tab in drawer (for legacy IPOs)
   const displayedRows = useMemo(() => {
-    if (accountFilter === 'first5') {
-      return allotmentRows.filter((r) => !isThirdParty(r.person));
-    }
-    if (accountFilter === 'thirdParty') {
-      return allotmentRows.filter((r) => isThirdParty(r.person));
-    }
-    return allotmentRows;
+    const filtered =
+      accountFilter === 'first5'
+        ? allotmentRows.filter((r) => !isThirdParty(r.person))
+        : accountFilter === 'thirdParty'
+          ? allotmentRows.filter((r) => isThirdParty(r.person))
+          : allotmentRows;
+    return [...filtered].sort((a, b) => (Number(b.profit) || 0) - (Number(a.profit) || 0));
   }, [allotmentRows, accountFilter]);
 
   // Dynamically compute category summaries from displayedBids (if bid-mode) or displayedRows (legacy)

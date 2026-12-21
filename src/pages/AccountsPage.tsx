@@ -4,6 +4,7 @@
  */
 
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Users, Layers, Plus, Upload, Trash2, Search, X, Check, Loader2,
   GripVertical, ArrowUp, ArrowDown, ChevronsUp,
@@ -178,13 +179,13 @@ function AccountDetailModal({
     });
   }, [history, historyFilter, historySortBy, historySortOrder]);
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-hidden"
+      className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm sm:p-4 overflow-hidden"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
-        className="bg-surface rounded-2xl shadow-xl border border-border w-full max-w-lg flex flex-col max-h-[88dvh]"
+        className="bg-surface rounded-t-2xl sm:rounded-2xl shadow-xl border border-border w-full sm:max-w-lg flex flex-col max-h-[90dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -480,7 +481,8 @@ function AccountDetailModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -1451,13 +1453,18 @@ function AccountsTab({
                 return (
                   <tr
                     key={acc.id}
-                    draggable={canReorder}
-                    onDragStart={(e) => handleDragStart(e, acc.id)}
                     onDragOver={(e) => handleDragOver(e, acc.id)}
                     onDragLeave={() => handleDragLeave(acc.id)}
                     onDrop={(e) => handleDrop(e, acc.id)}
+                    onClick={() => {
+                      if (deleteMode) {
+                        toggleSelect(acc.id);
+                      } else {
+                        setDetailAccount(acc);
+                      }
+                    }}
                     className={cn(
-                      'group hover:bg-base/60 transition relative',
+                      'group hover:bg-base/60 transition relative cursor-pointer touch-manipulation',
                       draggedId === acc.id && 'opacity-40 bg-gold/5',
                       isDragTarget && dropPosition === 'before' && 'border-t-2 border-gold',
                       isDragTarget && dropPosition === 'after' && 'border-b-2 border-gold',
@@ -1465,7 +1472,7 @@ function AccountsTab({
                     )}
                   >
                     {deleteMode && (
-                      <td className="pl-4 pr-2 py-3">
+                      <td className="pl-4 pr-2 py-3" onClick={(e) => e.stopPropagation()}>
                         <div
                           className={cn(
                             'w-4 h-4 rounded border cursor-pointer flex items-center justify-center',
@@ -1477,11 +1484,16 @@ function AccountsTab({
                         </div>
                       </td>
                     )}
-                    <td className="pl-4 pr-1 py-3 font-mono text-xs text-text-dim">
+                    <td
+                      className="pl-4 pr-1 py-3 font-mono text-xs text-text-dim"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <div className="flex items-center gap-1.5">
                         {canReorder && (
                           <button
                             type="button"
+                            draggable
+                            onDragStart={(e) => handleDragStart(e, acc.id)}
                             onKeyDown={(e) => handleGripKeyDown(e, acc.id)}
                             className={cn(
                               'cursor-grab active:cursor-grabbing p-1 rounded text-text-dim/60 hover:text-text hover:bg-base transition focus:outline-none focus:ring-1 focus:ring-gold',
@@ -1531,24 +1543,20 @@ function AccountsTab({
                       <div className="flex items-center justify-between gap-2">
                         <button
                           type="button"
-                          onClick={() => setDetailAccount(acc)}
-                          className="truncate text-left hover:text-gold hover:underline underline-offset-2 transition cursor-pointer"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDetailAccount(acc);
+                          }}
+                          className="flex-1 min-w-0 py-1 truncate text-left hover:text-gold hover:underline underline-offset-2 transition cursor-pointer touch-manipulation"
                           title="View IPO history & edit account"
                         >
                           {acc.name}
                         </button>
-                        <span
-                          className={cn(
-                            'shrink-0 text-[10px] px-1.5 py-0.5 rounded-full font-medium border',
-                            isOwnAccount(acc)
-                              ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400'
-                              : 'bg-surface-2 text-text-dim border-border',
-                          )}
-                        >
-                          {isOwnAccount(acc) ? 'Personal' : '3rd Party'}
-                        </span>
                         {canReorder && (
-                          <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity gap-0.5 shrink-0">
+                          <div
+                            className="hidden sm:flex items-center opacity-0 group-hover:opacity-100 transition-opacity gap-0.5 shrink-0"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <button
                               onClick={() => handleMove(rowIdx, rowIdx - 1)}
                               disabled={rowIdx === 0}

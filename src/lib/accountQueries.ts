@@ -364,7 +364,7 @@ export async function updateAccountDetails(
   }
 
   if (error) {
-    if (error.code === '23505') {
+    if (error.code === '23505' && (error.message?.includes('accounts_name_key_uniq') || error.message?.includes('name_key'))) {
       return { success: false, status: 'exists' };
     }
     if (error.message?.includes('Cannot change person link')) {
